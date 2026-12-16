@@ -1,0 +1,12 @@
+# Render.com blueprint (needs a paid plan because the database + judge need a persistent disk)
+services:
+  - type: web
+    name: bmsce-lms
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    disk: {name: lms-data, mountPath: /data, sizeGB: 1}
+    envVars:
+      - {key: DATA_DIR, value: /data}
+      - {key: JUDGE_DROP, value: "1"}
+      - {key: TRUST_PROXY, value: "1"}

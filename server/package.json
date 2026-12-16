@@ -1,0 +1,14 @@
+{
+ "name": "bmsce-lms-server",
+ "version": "1.0.0",
+ "private": true,
+ "description": "BMSCE LMS backend (zero dependencies)",
+ "scripts": {
+  "start": "node --no-warnings server.js",
+  "test": "node --no-warnings test.js",
+  "loadtest": "node --no-warnings loadtest.js 60"
+ },
+ "engines": {
+  "node": ">=22.13"
+ }
+}
