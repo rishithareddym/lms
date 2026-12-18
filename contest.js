@@ -22,6 +22,18 @@ function syncDeadline(cid,st){
 }
 const when=ms=>new Date(ms).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).toLowerCase();
 const inArena=()=>!!(ST&&ST.attempt&&ST.attempt.status==='live'&&/\/arena$/.test(location.hash));
+const isSeb=()=>/\bSEB\b/i.test(navigator.userAgent||'')||!!window.SafeExamBrowser;
+window.SEB_REQ=false;
+api('GET','/health').then(r=>{if(r.ok&&r.data){window.SEB_REQ=!!r.data.sebRequired;if(window.SEB_REQ)render()}});
+
+function sebModal(cid){
+  const cfgPath='/api/seb-config'+(cid?'?contest='+encodeURIComponent(cid):'');
+  const sebProto=(location.protocol==='https:'?'sebs://':'seb://')+location.host+cfgPath;
+  const m=document.createElement('div');m.className='mdl2';
+  m.onclick=e=>{if(e.target===m)m.remove()};
+  m.innerHTML=`<div class="mdl2c" style="width:min(480px,92vw)"><div class="a2mh"><b>Safe Exam Browser Required</b><button class="a2ib" onclick="this.closest('.mdl2').remove()">✕</button></div><p class="mut" style="margin:10px 0 14px;line-height:1.55">This assessment is locked to <b>Safe Exam Browser (SEB)</b>. Standard browsers cannot enter the quiz or coding arena.</p><div style="display:flex;flex-direction:column;gap:10px"><a class="btn" style="text-decoration:none;text-align:center;line-height:40px" href="${sebProto}">Launch in Safe Exam Browser</a><a class="btn2" style="text-decoration:none;text-align:center;line-height:38px" href="${cfgPath}" download>Download Exam Config (.seb)</a></div><p class="mut" style="margin-top:12px;font-size:12px">1. Install Safe Exam Browser (safeexambrowser.org).<br>2. Click <b>Launch</b> above or open the downloaded <code>.seb</code> file.</p></div>`;
+  document.body.appendChild(m);
+}
 
 function toast(m){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';document.body.appendChild(t)}t.textContent=m;t.style.opacity=1;clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity=0,2600)}
 
@@ -44,15 +56,15 @@ async function loadList(){const r=await api('GET','/contests');if(r.ok){LST=r.da
 async function loadLB(cid=CID){CID=cid;const r=await api('GET',`/contests/${CID}/leaderboard`);if(r.ok){LB=r.data.rows;ERR=null}else ERR=r.data.error;render()}
 async function loadSubs(){const r=await api('GET','/submissions');if(r.ok){SUBS=r.data;ERR=null}else ERR=r.data.error;render()}
 
-const CT=window.CT={toast,
+const CT=window.CT={toast,isSeb,sebModal,
   clear(){ST=LST=LB=SUBS=null;ERR=null;loaded='';clearInterval(TI);window.Quiz&&Quiz.forget&&Quiz.forget();window.Arena&&Arena.forget&&Arena.forget()},
   retry(){ERR=null;loaded='';render()},
   setFilter(k,v){if(k==='tab')C_TAB=v;else if(k==='q')C_Q=v;else if(k==='status')C_STATUS=v;else if(k==='sort')C_SORT=v;render();if(k==='q'){const i=document.getElementById('cq');if(i){i.focus();i.setSelectionRange(v.length,v.length)}}},
   setSubFilter(k,v){if(k==='src')S_SRC=v;else if(k==='ver')S_VER=v;else if(k==='lang')S_LANG=v;render()},
   async enter(cid=CID){
+    if(window.SEB_REQ&&!isSeb()){sebModal(cid);return}
     CID=cid;
-    const d=document.documentElement,req=d.requestFullscreen||d.webkitRequestFullscreen;
-    try{req&&Promise.resolve(req.call(d)).catch(()=>{})}catch(e){}
+    if(!isSeb()){const d=document.documentElement,req=d.requestFullscreen||d.webkitRequestFullscreen;try{req&&Promise.resolve(req.call(d)).catch(()=>{})}catch(e){}}
     const r=await api('POST',`/contests/${CID}/enter`,{});
     if(!r.ok){toast(r.data.error||'Could not start the contest');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}return}
     ST=r.data;ERR=null;syncDeadline(CID,ST);
@@ -148,7 +160,7 @@ function detail(){
   const A=ST.attempt,done=A&&A.status==='done',live=A&&A.status==='live',qDone=live&&window.Quiz&&Quiz.isDone(ST.contest.id,A.startedAt),T=esc(ST.contest.title);
   const info=ST.contest.info||{},sch=info.schedule||{};
   const procMode=info.proctoring||'BASIC',accessMode=info.access||'COURSE ONLY',org=info.organizer||'Admin';
-  const status=`<div class="stbox"><b style="color:var(--grn);font-size:16px">Registered</b><div class="mut">Rank #${A?ST.rank:'—'} · Score: ${ST.score}</div>${done?`<small class="mut fin">${ico('checkcircle',13)} You finished this contest — the arena is locked.</small>`:qDone?`<small class="mut fin" style="color:var(--grn)">${ico('checkcircle',13)} Technical Aptitude Quiz submitted — ready for coding.</small>`:''}</div>${done?'':`<button class="btn enter" onclick="CT.enter('${ST.contest.id}')">${ico('play',14)} ${qDone?'Enter Coding Arena':live?'Resume Quiz':'Enter Arena'}</button>`}`;
+  const status=`<div class="stbox"><b style="color:var(--grn);font-size:16px">Registered</b><div class="mut">Rank #${A?ST.rank:'—'} · Score: ${ST.score}</div>${isSeb()?`<small class="mut fin" style="color:var(--grn)">${ico('shieldcheck',13)} Safe Exam Browser Verified</small>`:window.SEB_REQ?`<small class="mut fin" style="color:#fbbf24">${ico('lock',13)} Safe Exam Browser required</small>`:''}${done?`<small class="mut fin">${ico('checkcircle',13)} You finished this contest — the arena is locked.</small>`:qDone?`<small class="mut fin" style="color:var(--grn)">${ico('checkcircle',13)} Technical Aptitude Quiz submitted — ready for coding.</small>`:''}</div>${done?'':`<button class="btn enter" onclick="CT.enter('${ST.contest.id}')">${ico('play',14)} ${qDone?'Enter Coding Arena':live?'Resume Quiz':'Enter Arena'}</button>`}`;
   const rules=sec(['Rules & Settings',`<div class="g2e"><span>${ico('clock',16)}Duration: ${durLong(ST.contest.durationMs)}</span><span>${ico('trophy',16)}Scoring: ICPC</span><span>${ico('code',16)}Max Submissions: ${ST.contest.maxSubs}/problem</span><span>${ico('users',16)}Capacity: ${ST.contest.participants} (unlimited)</span></div><div class="proc"><b class="procH">${ico('shield',16)}Proctored Contest (${esc(procMode)})</b><p style="margin-top:10px"><span class="chip">No Copy/Paste</span><span class="chip">No Tab Switch</span><span class="chip">Fullscreen Required</span></p></div><p class="mut" style="margin-top:14px">Allowed languages: <b style="color:#fff">PYTHON, JAVA, C, CPP</b></p>`]);
   const n=ST.problems.length||1,pc=Math.round(ST.score/(n*100)*100),solved=Math.round(ST.score/100);
   const results=done?sec(['Your Results',`<div class="g4" style="margin-bottom:16px"><div class="card" style="margin:0"><div class="mut">Rank</div><b style="font-size:26px;color:var(--acc)">#${ST.rank}</b></div><div class="card" style="margin:0"><div class="mut">Score</div><b style="font-size:26px;color:var(--yel)">${ST.score} / ${n*100}</b></div><div class="card" style="margin:0"><div class="mut">Solved</div><b style="font-size:26px;color:var(--grn)">${solved} / ${n}</b></div><div class="card" style="margin:0"><div class="mut">Integrity</div><b style="font-size:26px;color:var(--grn)">${ST.integrity.pct}%</b></div></div><div class="mut" style="margin-bottom:6px">Performance — ${pc}%</div><div class="bar" style="margin-bottom:18px"><i style="width:${pc}%;background:${pc>=50?'var(--grn)':'var(--org)'}"></i></div><table><tr><th>Problem</th><th>Verdict</th><th>Tests passed</th><th>Attempts</th><th>Points</th></tr>${ST.problems.map(p=>{const s=p.my;return`<tr><td><b>${p.id}. ${esc(p.title)}</b></td><td>${s?`<span class="${s.ok?'ok':'bad'}">${esc(s.verdict)}</span>`:'<span class="mut">Not attempted</span>'}</td><td>${s?s.best+' / '+s.total:'—'}</td><td>${s?s.attempts:0}/${ST.contest.maxSubs}</td><td>${s&&s.ok?p.points:0}</td></tr>`}).join('')}</table>`]):'';
@@ -160,7 +172,7 @@ function detail(){
   const side=`<div class="card"><h3 style="margin-bottom:16px">Your Status</h3>${status}</div>
 <div class="card"><div class="row" style="align-items:flex-start;gap:12px"><div><b class="pint">${ico('shield',18)}My proctoring integrity</b><p class="mut" style="margin-top:6px">What our proctoring recorded about your session. This is visible only to you and the organisers.</p></div><b class="mono" style="color:${intColor};font-size:28px">${ST.integrity.pct}%</b></div><p class="mut" style="margin:16px 0">${flags?'Integrity flags were recorded for this session.':'No integrity flags recorded. Clean session — nice.'}</p><div class="g4s">${ib}</div><button class="lk" onclick="CT.act()">${ico(showAct?'up':'chevdown',14)} ${showAct?'Hide':'Show'} detailed activity</button>${acts}</div>
 <div class="card"><h3>Details</h3><p class="mut" style="margin-bottom:10px">All times in IST</p>${row(ico('calendar',16)+' Starts',esc(sch.starts||'19 Dec 2026, 09:00 am'))}${row(ico('calendar',16)+' Ends',esc(sch.ends||'19 Dec 2026, 11:00 am'))}<hr>${row(ico('userplus',16)+' Reg. Opens',esc(sch.regOpens||'19 Dec 2026, 09:00 am'))}${row(ico('userplus',16)+' Reg. Closes',esc(sch.regCloses||'19 Dec 2026, 09:30 am'))}${row(ico('clock',16)+' Duration',durLong(ST.contest.durationMs))}${row(ico('trophy',16)+' Problems',ST.problems.length)}${row(ico('users',16)+' Participants',ST.contest.participants)}${row('Access','<span class="chipc">'+ico('lock',12)+' '+esc(accessMode)+'</span>')}${row('Proctoring','<span class="chipc">'+ico('shield',12)+' '+esc(procMode)+'</span>')}${row('Organizer',esc(org))}</div>
-<div class="card"><h3 style="margin-bottom:14px">Quick Links</h3>${[['Editorials','book'],['Certificates','award'],['Virtual Participation','refresh'],['Spaced Repetition','brain']].map(x=>`<button class="ql" onclick="CT.toast('${x[0]} will be available after results are published')">${ico(x[1],16)}${x[0]}</button>`).join('')}<a class="ql" href="#submissions">${ico('filetext',16)}All Submissions</a><button class="lk" style="margin-top:14px" onclick="CT.reset()">${ico('refresh',14)} Reset demo attempt</button></div>`;
+<div class="card"><h3 style="margin-bottom:14px">Quick Links</h3>${[['Editorials','book'],['Certificates','award'],['Virtual Participation','refresh'],['Spaced Repetition','brain']].map(x=>`<button class="ql" onclick="CT.toast('${x[0]} will be available after results are published')">${ico(x[1],16)}${x[0]}</button>`).join('')}<a class="ql" href="/api/seb-config?contest=${ST.contest.id}" download>${ico('shield',16)}Download SEB Config (.seb)</a><a class="ql" href="#submissions">${ico('filetext',16)}All Submissions</a><button class="lk" style="margin-top:14px" onclick="CT.reset()">${ico('refresh',14)} Reset demo attempt</button></div>`;
   return`<div class="row" style="align-items:flex-start;margin-bottom:20px"><div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap"><a class="back" href="#contests">${ico('arrowleft',16)}Back to contests</a><div><h1 style="display:inline">${T}</h1> <span class="chip" style="vertical-align:middle">${done?'Ended':'Live'}</span><p class="mut" style="font-size:16px;margin-top:6px">COMPETITIVE · ICPC scoring · Competitive Coding</p></div></div><a class="btn2 lnk" style="width:auto;margin:0;padding:11px 22px" href="#contest/${ST.contest.id}/lb">${ico('bars',16)}Leaderboard</a></div>
 <div class="ctabs">${[['ov','Overview'],['pb',`Problems (${ST.problems.length})`],['an','Announcements (0)']].map(t=>`<span class="${tab===t[0]?'on':''}" onclick="CT.tab('${t[0]}')" style="cursor:pointer">${t[1]}</span>`).join('')}</div><div class="g2e2"><div>${body}</div><div>${side}</div></div>`;
 }
@@ -212,13 +224,15 @@ window.afterRender=full=>{
   }
   if(!/\/arena$/.test(full)&&!/^quiz\//.test(full)){window.Quiz&&Quiz.forget&&Quiz.forget()}
   if(/^quiz\/(.+)$/.test(full)){
+    if(window.SEB_REQ&&!isSeb()){sebModal('');location.hash='quizzes';return}
     const qid=full.split('/')[1];
     window.Arena&&Arena.forget&&Arena.forget();
     window.Quiz&&Quiz.mount(qid,'standalone',20,'standalone');
-    TI=setInterval(()=>{const o=document.getElementById('fso');if(o&&!document.fullscreenElement&&document.documentElement.requestFullscreen&&o.style.display!=='flex')o.style.display='flex'},1000);
+    TI=setInterval(()=>{const o=document.getElementById('fso');if(o&&!isSeb()&&!document.fullscreenElement&&document.documentElement.requestFullscreen&&o.style.display!=='flex')o.style.display='flex'},1000);
     return;
   }
   if(/\/arena$/.test(full)&&ST&&ST.attempt&&ST.attempt.status==='live'){
+    if(window.SEB_REQ&&!isSeb()){sebModal(CID);location.hash='contest/'+CID;return}
     if(window.Quiz&&!Quiz.isDone(CID,ST.attempt.startedAt)){
       window.Arena&&Arena.forget&&Arena.forget();
       Quiz.mount(CID,ST.attempt.startedAt);
@@ -231,7 +245,7 @@ window.afterRender=full=>{
       CTX.tickNow();
       if(left<=0){clearInterval(TI);CT.finish(true);return}
       const o=document.getElementById('fso');
-      if(o&&!document.fullscreenElement&&document.documentElement.requestFullscreen&&o.style.display!=='flex')o.style.display='flex';
+      if(o&&!isSeb()&&!document.fullscreenElement&&document.documentElement.requestFullscreen&&o.style.display!=='flex')o.style.display='flex';
     };
     tick();
     TI=setInterval(tick,1000);

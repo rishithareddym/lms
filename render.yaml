@@ -1,4 +1,6 @@
-# Render.com free-tier blueprint (Docker + Node 22 + SQLite + multi-language judge)
+# Render.com free-tier blueprint:
+#   1) bmsce-lms      -> standard browser mode (REQUIRE_SEB=0)
+#   2) bmsce-lms-seb  -> Safe Exam Browser required mode (REQUIRE_SEB=1)
 services:
   - type: web
     name: bmsce-lms
@@ -9,3 +11,14 @@ services:
       - {key: DATA_DIR, value: /data}
       - {key: JUDGE_DROP, value: "1"}
       - {key: TRUST_PROXY, value: "1"}
+      - {key: REQUIRE_SEB, value: "0"}
+  - type: web
+    name: bmsce-lms-seb
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - {key: DATA_DIR, value: /data}
+      - {key: JUDGE_DROP, value: "1"}
+      - {key: TRUST_PROXY, value: "1"}
+      - {key: REQUIRE_SEB, value: "1"}

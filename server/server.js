@@ -8,6 +8,42 @@ const starters = require('./starters');
 const ready = seed();
 const HEALTH = J.detect();
 const PORT = +process.env.PORT || 3000, ROOT = path.join(__dirname, '..'), now = () => Date.now();
+const REQUIRE_SEB = process.env.REQUIRE_SEB === '1';
+function isSebReq(req) {
+  const ua = String(req.headers['user-agent'] || '');
+  return /\bSEB\b/i.test(ua) || Boolean(req.headers['x-safeexambrowser-requesthash'] || req.headers['x-safeexambrowser-configkeyhash']);
+}
+function checkSeb(req) {
+  if (REQUIRE_SEB && !isSebReq(req)) bad(403, 'Safe Exam Browser is required for this exam. Open it using the .seb config file.');
+}
+function sebPlist(startUrl) {
+  const escXml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>originatorVersion</key><string>SEB_3.7.0</string>
+  <key>startURL</key><string>${escXml(startUrl)}</string>
+  <key>browserViewMode</key><integer>1</integer>
+  <key>mainBrowserWindowWidth</key><string>100%</string>
+  <key>mainBrowserWindowHeight</key><string>100%</string>
+  <key>enableBrowserWindowToolbar</key><false/>
+  <key>hideBrowserWindowToolbar</key><true/>
+  <key>showTaskBar</key><false/>
+  <key>showReloadButton</key><true/>
+  <key>allowQuit</key><true/>
+  <key>ignoreExitKeys</key><false/>
+  <key>allowDeveloperConsole</key><false/>
+  <key>allowScreenCapture</key><false/>
+  <key>enablePrivateClipboard</key><true/>
+  <key>allowDictionaryLookup</key><false/>
+  <key>allowSpellCheck</key><false/>
+  <key>sendBrowserExamKey</key><true/>
+  <key>examSessionClearCookiesOnStart</key><false/>
+  <key>allowPreferencesWindow</key><false/>
+</dict>
+</plist>`;
+}
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 
 class HttpErr extends Error { constructor(c, m) { super(m); this.c = c; } }
@@ -174,7 +210,7 @@ const R = (m, p, h, auth = true) => {
   routes.push({ m, re, keys, h, auth });
 };
 
-R('GET', '/api/health', () => ({ ok: true, languages: J.detect(), node: process.version }), false);
+R('GET', '/api/health', c => ({ ok: true, languages: J.detect(), node: process.version, sebRequired: REQUIRE_SEB, isSeb: isSebReq(c.req) }), false);
 R('POST', '/api/auth/register', async c => {
   const b = c.body, name = String(b.name || '').trim().slice(0, 60), email = String(b.email || '').trim().toLowerCase(), pw = String(b.password || '');
   if (!name) bad(400, 'Enter your name');
@@ -224,6 +260,7 @@ R('GET', '/api/contests', c => ({
 R('GET', '/api/contests/:cid', c => detail(c.u, c.p.cid));
 
 R('POST', '/api/contests/:cid/enter', c => {
+  checkSeb(c.req);
   const ct = getContest(c.p.cid);
   if (ct.status === 'archived') bad(403, 'This contest is archived');
   const a = sync(getAttempt(c.u.id, ct.id), ct);
@@ -263,6 +300,7 @@ R('POST', '/api/contests/:cid/events', c => {
 });
 
 R('POST', '/api/contests/:cid/problems/:pid/run', c => exclusive(c.u.id, async () => {
+  checkSeb(c.req);
   const { p, lang, code } = liveCtx(c.u, c.p.cid, c.p.pid, c.body);
   const sm = testsOf(c.p.cid, p.id, 'sample');
   const r = await J.judge({ lang, code, tests: sm, timeLimitMs: p.time_limit_ms, keepOut: true });
@@ -279,6 +317,7 @@ R('POST', '/api/contests/:cid/problems/:pid/run', c => exclusive(c.u.id, async (
 }));
 
 R('POST', '/api/contests/:cid/problems/:pid/submit', c => exclusive(c.u.id, async () => {
+  checkSeb(c.req);
   const { c: ct, p, lang, code } = liveCtx(c.u, c.p.cid, c.p.pid, c.body);
   if (db.prepare('SELECT COUNT(*) n FROM submissions WHERE user_id=? AND contest_id=? AND problem_id=?').get(c.u.id, ct.id, p.id).n >= ct.max_subs) {
     bad(429, 'Maximum ' + ct.max_subs + ' submissions reached for this problem');
@@ -359,6 +398,19 @@ function serveStatic(req, res) {
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
+    if (req.method === 'GET' && url.pathname === '/api/seb-config') {
+      const cid = (url.searchParams.get('contest') || '').replace(/[^a-zA-Z0-9_-]/g, '');
+      const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+      const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost:' + PORT).split(',')[0].trim();
+      const startUrl = cid ? `${proto}://${host}/#contest/${cid}` : `${proto}://${host}/#contests`;
+      const xml = sebPlist(startUrl);
+      res.writeHead(200, {
+        'Content-Type': 'application/seb',
+        'Content-Disposition': `attachment; filename="bmsce-lms-${cid || 'exam'}.seb"`,
+        'Cache-Control': 'no-store'
+      });
+      return res.end(xml);
+    }
     if (!url.pathname.startsWith('/api/')) {
       if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
       return serveStatic(req, res);

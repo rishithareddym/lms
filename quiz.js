@@ -210,7 +210,7 @@ function draw(){
         <div class="qz-hdr-top">
           <b>Question ${idx+1} of ${total}</b>
           <div class="qz-hdr-rt">
-            <span class="qz-mon">${ico('shieldcheck',14)} Monitored</span>
+            <span class="qz-mon">${ico('shieldcheck',14)} ${window.CT&&CT.isSeb()?'SEB Verified':'Monitored'}</span>
             <span class="qz-tm">${ico('clock',14)} <span id="qztm">${fmtMin(endAt-Date.now())}</span></span>
           </div>
         </div>
@@ -297,8 +297,8 @@ const Quiz=window.Quiz={
     qTimer=setInterval(tickQuiz,1000);
   },
   startStandalone(qid){
-    const d=document.documentElement,req=d.requestFullscreen||d.webkitRequestFullscreen;
-    try{req&&Promise.resolve(req.call(d)).catch(()=>{})}catch(e){}
+    if(window.SEB_REQ&&window.CT&&!CT.isSeb()){CT.sebModal('');return}
+    if(!(window.CT&&CT.isSeb())){const d=document.documentElement,req=d.requestFullscreen||d.webkitRequestFullscreen;try{req&&Promise.resolve(req.call(d)).catch(()=>{})}catch(e){}}
     Quiz.forget();
     location.hash='quiz/'+qid;
   },
