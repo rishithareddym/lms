@@ -71,8 +71,8 @@ quizzes:()=>{
   const tot=d['quizTotal_'+q.cid]||q.qn||10;
   const sc=doneCie?Math.round(((d['quizScore_'+q.cid]||0)/tot)*100):q.sc;
   const badge=q.st==='await'?`<span class="qp aw">${ico('clock',11)} Awaiting Results</span>`:(isCie&&!doneCie)?`<span class="qp ns">${ico('clip',11)} Not Started</span>`:`<span class="qp">${ico('checkcircle',12)}${doneCie?'Completed':'Passed'}</span>`;
-  const mid=q.st==='await'?`<div class="qs"><div class="row"><span style="color:#94a3b8;font-size:12px">Scores pending instructor review</span></div></div>`:(q.st==='done'||doneCie)?`<div class="qs"><div class="row"><span>Your Score</span><b>${sc}%</b></div>${q.pass?`<small>Passing: ${q.pass}%</small>`:''}</div>`:'';
-  const btn=(isCie&&!doneCie)?`<button class="qz-start" onclick="${q.st==='sq'?`Quiz.startStandalone('${q.cid}')`:`CT.enter('${q.cid}')`}">Start Quiz</button>`:(q.st==='cie'&&doneCie)?`<a class="cc-b" href="#contest/${q.cid}">View Contest</a>`:`<button class="cc-b" onclick="CT.toast('Quiz review is saved for ${q.t.replace(/'/g,'')}')">Review Answers</button>`;
+  const mid=q.st==='await'?`<div class="qs" style="margin-top:14px"><div class="row" style="justify-content:flex-start;gap:8px;color:#94a3b8;font-size:12.5px"><span>⊘</span><span>Scores pending instructor review</span></div></div>`:(q.st==='done'||doneCie)?`<div class="qs"><div class="row"><span>Your Score</span><b>${sc}%</b></div>${q.pass?`<small>Passing: ${q.pass}%</small>`:''}</div>`:'';
+  const btn=q.st==='await'?'':(isCie&&!doneCie)?`<button class="qz-start" onclick="${q.st==='sq'?`Quiz.startStandalone('${q.cid}')`:`CT.enter('${q.cid}')`}">Start Quiz</button>`:(q.st==='cie'&&doneCie)?`<a class="cc-b" href="#contest/${q.cid}">View Contest</a>`:`<button class="cc-b" onclick="APP.reviewQuiz('${q.t.replace(/'/g,'')}',${sc},${q.pass||70},'${q.cid||''}')">Review Answers</button>`;
   return`<div class="ccard qc"><div class="qh"><div class="ql"><b title="${q.t}">${q.t}</b><p class="cc-s">${q.s}</p></div><span class="qb">${badge}<span class="cc-c">${q.g}</span></span></div>${q.d?`<p class="cc-d qd">${q.d}</p>`:''}<div class="cc-st"><span>${ico('clip',16)}${q.qn} questions</span>${q.tm?`<span>${ico('clock',16)}${q.tm}</span>`:''}<span>${ico('trophy',16)}${q.xp} XP</span></div>${mid}${btn}</div>`;
 }).join('')}</div>`;
 },
@@ -161,6 +161,12 @@ window.APP={
   },
   notif(){
     window.CT&&CT.toast('3 updates: CIE 3 A–K & L–V (19 Dec 2026) are live!');
+  },
+  reviewQuiz(title,sc,pass){
+    const m=document.createElement('div');m.className='mdl2';
+    m.onclick=e=>{if(e.target===m)m.remove()};
+    m.innerHTML=`<div class="mdl2c" style="width:min(480px,92vw)"><div class="a2mh"><b>${title}</b><button class="a2ib" onclick="this.closest('.mdl2').remove()">✕</button></div><div class="qs" style="margin:8px 0 14px"><div class="row"><span>Your Score</span><b>${sc}%</b></div><small>Passing: ${pass}% · Status: Passed</small></div><p class="mut" style="font-size:13px;line-height:1.5">All submitted responses for this quiz have been graded and recorded on your profile.</p></div>`;
+    document.body.appendChild(m);
   }
 };
 
