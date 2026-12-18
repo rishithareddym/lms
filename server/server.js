@@ -443,7 +443,7 @@ process.on('SIGTERM', bye);
 
 if (require.main === module) {
   ready.then(() => {
-    server.listen(PORT, () => {
+    server.listen(PORT, '0.0.0.0', () => {
       console.log(`\n  BMSCE LMS running →  http://localhost:${PORT}\n  Demo login: rishitha@bmsce.ac.in / Student@123  (or sign up)\n  Languages ready:`, Object.entries(HEALTH).filter(([k]) => ['JAVA', 'PYTHON', 'C', 'CPP', 'JAVASCRIPT'].includes(k)).map(([k, v]) => `${k}:${v ? '✓' : '✗ not installed'}`).join('  '), '\n');
     });
   });
