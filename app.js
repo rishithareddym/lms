@@ -45,10 +45,34 @@ join:()=>`<div class="jc"><div class="jc-i">${ico('book',22)}</div><h2>Join a Co
 
 assignments:()=>head('Assignments','Your assigned work')+`<div class="card mut">No assignments yet. Check <a href="#contests" style="color:var(--acc)">Contests</a> for live CIE 3 assessments.</div>`,
 
-quizzes:()=>`${head('Quizzes','Test your knowledge and earn XP')}
-<div class="row" style="margin-bottom:12px"><div class="sbx" style="width:448px">${ico('search',16)}<span>Search quizzes...</span></div><div class="rsel"><span class="mut14">4 results</span>${SEL('Sort by',160)}</div></div>
+quizzes:()=>{
+  const d=(window.CTX&&CTX.getD&&CTX.getD())||{};
+  const qList=[
+    {cid:'cie3-ak',t:'CCO CSE CIE 3 DEC 2026-BATCH-A-K Quiz 1',s:'Competitive Coding',g:'Graded',d:'CCO CSE CIE 3 DEC 2026-BATCH-A-K Quiz 1',qn:10,tm:'20 min',xp:20,st:'cie'},
+    {cid:'cie3-lv',t:'CCO CSE CIE 3 DEC 2026-BATCH-L-V Quiz 1',s:'Competitive Coding',g:'Graded',d:'CCO CSE CIE 3 DEC 2026-BATCH-L-V Quiz 1',qn:10,tm:'20 min',xp:20,st:'cie'},
+    {t:'Practice Quiz - 05',s:'Environmental Studies',g:'Graded',d:'',qn:20,tm:'',xp:20,sc:95,pass:70,st:'done'},
+    {t:'Practice Quiz - 04',s:'Environmental Studies',g:'Graded',d:'',qn:20,tm:'',xp:20,sc:100,pass:70,st:'done'},
+    {t:'Practice Quiz - 03',s:'Environmental Studies',g:'Practice',d:'',qn:20,tm:'',xp:20,sc:100,pass:70,st:'done'},
+    {cid:'cie2',t:'CCO CSE CIE 2 DEC 2026-BATCH-A-K Quiz 1',s:'Competitive Coding',g:'Graded',d:'CCO CSE CIE 2 DEC 2026-BATCH-A-K Quiz 1',qn:10,tm:'20 min',xp:20,st:'cie'},
+    {t:'PRS Pre-Aptitude',s:'Placement Readiness',g:'Graded',d:'Personal aptitude form for battery PRS_PRE_SEM3_T3_PA_V1_582256...',qn:70,tm:'90 min',xp:20,st:'await'},
+    {t:'CIE 1 (Session 1 : 4:00 PM- 4:45 PM)',s:'Environmental Studies',g:'Graded',d:'Time Duration: The CIE duration is 45 minutes. Marks: The CIE consists of 25 questions of 1 mark each.',qn:25,tm:'60 min',xp:20,sc:84,pass:0,st:'done'},
+    {t:'Practice Quiz - 02',s:'Environmental Studies • Natural Resources',g:'Practice',d:'',qn:20,tm:'',xp:20,sc:100,pass:70,st:'done'},
+    {t:'Practice Quiz - 01',s:'Environmental Studies • Introduction to Environmental Studies',g:'Practice',d:'',qn:20,tm:'',xp:20,sc:90,pass:70,st:'done'}
+  ];
+  const qq=(window.QZ_Q||'').toLowerCase();
+  const vis=qList.filter(q=>!qq||q.t.toLowerCase().includes(qq)||q.s.toLowerCase().includes(qq)||q.d.toLowerCase().includes(qq));
+  return`${head('Quizzes','Test your knowledge and earn XP')}
+<div class="row" style="margin-bottom:12px"><div class="sbx" style="width:448px">${ico('search',16)}<input id="qzq" class="sinp" value="${(window.QZ_Q||'').replace(/"/g,'&quot;')}" placeholder="Search quizzes..." oninput="window.QZ_Q=this.value;render();setTimeout(()=>{const i=document.getElementById('qzq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},0)"></div><div class="rsel"><span class="mut14">${vis.length} results</span>${SEL('Sort by',160)}</div></div>
 <div class="frow">${ico('sliders',16)}${SEL('Type')}${SEL('Progress')}${SEL('PRS Activity')}${SEL('Course')}</div>
-<div class="cgrid">${[["CIE 1 (Session 1 : 4:00 PM- 4:45 PM)","Environmental Studies","Graded","Time Duration: The CIE duration is 45 minutes. Marks: The CIE consists of 25 questions of 1 mark each.",25,"60 min",84,0],["Module 02","Environmental Studies • Natural Resources","Practice","",20,"",100,1],["Module 01","Environmental Studies • Introduction to Environmental Studies","Practice","",20,"",90,1],["Module 03","Environmental Studies • Ecosystems","Practice","",20,"",95,1]].map(q=>`<div class="ccard qc"><div class="qh"><div class="ql"><b>${q[0]}</b><p class="cc-s">${q[1]}</p></div><span class="qb"><span class="qp">${ico('checkcircle',12)}Passed</span><span class="cc-c">${q[2]}</span></span></div>${q[3]?`<p class="cc-d qd">${q[3]}</p>`:''}<div class="cc-st"><span>${ico('clip',16)}${q[4]} questions</span>${q[5]?`<span>${ico('clock',16)}${q[5]}</span>`:''}<span>${ico('trophy',16)}20 XP</span></div><div class="qs"><div class="row"><span>Your Score</span><b>${q[6]}%</b></div>${q[7]?'<small>Passing: 70%</small>':''}</div><button class="cc-b" onclick="CT.toast('Quiz review is saved for ${q[0].replace(/'/g,'')}')">Review Answers</button></div>`).join('')}</div>`,
+<div class="cgrid">${vis.map(q=>{
+  const isCie=q.st==='cie',doneCie=isCie&&!!d['quizDone_'+q.cid];
+  const sc=doneCie?Math.round(((d['quizScore_'+q.cid]||0)/10)*100):q.sc;
+  const badge=q.st==='await'?`<span class="qp aw">${ico('clock',11)} Awaiting Results</span>`:(isCie&&!doneCie)?`<span class="qp ns">${ico('clip',11)} Not Started</span>`:`<span class="qp">${ico('checkcircle',12)}${doneCie?'Completed':'Passed'}</span>`;
+  const mid=q.st==='await'?`<div class="qs"><div class="row"><span style="color:#94a3b8;font-size:12px">Scores pending instructor review</span></div></div>`:(q.st==='done'||doneCie)?`<div class="qs"><div class="row"><span>Your Score</span><b>${sc}%</b></div>${q.pass?`<small>Passing: ${q.pass}%</small>`:''}</div>`:'';
+  const btn=(isCie&&!doneCie)?`<button class="qz-start" onclick="CT.enter('${q.cid}')">Start Quiz</button>`:doneCie?`<a class="cc-b" href="#contest/${q.cid}">View Contest</a>`:`<button class="cc-b" onclick="CT.toast('Quiz review is saved for ${q.t.replace(/'/g,'')}')">Review Answers</button>`;
+  return`<div class="ccard qc"><div class="qh"><div class="ql"><b title="${q.t}">${q.t}</b><p class="cc-s">${q.s}</p></div><span class="qb">${badge}<span class="cc-c">${q.g}</span></span></div>${q.d?`<p class="cc-d qd">${q.d}</p>`:''}<div class="cc-st"><span>${ico('clip',16)}${q.qn} questions</span>${q.tm?`<span>${ico('clock',16)}${q.tm}</span>`:''}<span>${ico('trophy',16)}${q.xp} XP</span></div>${mid}${btn}</div>`;
+}).join('')}</div>`;
+},
 
 session:()=>`<div class="js"><div class="js-i">${ico('video',40)}</div><h1>Join Live Session</h1><p>Enter the room code provided by your instructor</p><div class="js-c"><label for="rcode">Room Code</label><div class="js-r"><input id="rcode" class="li" style="font-family:'JetBrains Mono',monospace;letter-spacing:.1em" placeholder="e.g., ABC12345"><button class="btn" style="width:auto;padding:0 20px;white-space:nowrap" onclick="APP.joinSession()">Check</button></div></div></div>`,
 
