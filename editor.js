@@ -46,8 +46,8 @@ const PAIRS={'(':')','[':']','{':'}','"':'"',"'":"'"};
 function create(host,o){
   host.innerHTML='<div class="ed2"><div class="gut2"><div class="gin"></div></div><div class="cw"><div class="hl" aria-hidden="true"></div><textarea class="ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code editor"></textarea></div></div>';
   const ed=host.firstChild,ta=host.querySelector('.ta'),hl=host.querySelector('.hl'),gin=host.querySelector('.gin');
-  let lang=o.lang||'PYTHON',fs=o.fontSize||13,cur=-1;
-  const lh=()=>Math.round(fs*1.6);
+  let lang=o.lang||'PYTHON',fs=o.fontSize||14,cur=-1;
+  const lh=()=>Math.round(fs*1.57);
   function style(){ed.style.setProperty('--fs',fs+'px');ed.style.setProperty('--lh',lh()+'px')}
   function curLine(){return ta.value.slice(0,ta.selectionStart).split('\n').length-1}
   function pos(){hl.style.transform=`translate(${-ta.scrollLeft}px,${-ta.scrollTop}px)`;gin.style.transform=`translateY(${-ta.scrollTop}px)`;const l=curLine();if(l!==cur){const old=gin.children[cur],nw=gin.children[l];old&&old.classList.remove('on');nw&&nw.classList.add('on');cur=l}}

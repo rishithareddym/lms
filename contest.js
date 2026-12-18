@@ -10,6 +10,16 @@ const DK=()=>{try{return'lmsDrafts:'+JSON.parse(localStorage.getItem('lmsUser'))
 const getD=()=>{try{return JSON.parse(localStorage.getItem(DK()))||{}}catch(e){return{}}};
 const setD=(k,v)=>{const d=getD();d[k]=v;try{localStorage.setItem(DK(),JSON.stringify(d))}catch(e){}};
 const fmt=ms=>{const s=Math.floor(Math.max(0,ms)/1000);return[s/3600|0,(s%3600)/60|0,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
+const CODING_MS=100*60*1000;
+function syncDeadline(cid,st){
+  if(!st||!st.attempt||st.attempt.status!=='live'){deadline=0;return}
+  const srvEnd=Date.now()+st.attempt.timeLeftMs;
+  if(window.Quiz&&Quiz.isDone(cid,st.attempt.startedAt)){
+    let ce=getD()['codingEnd_'+cid];
+    if(!ce||typeof ce!=='number'){ce=Date.now()+CODING_MS;setD('codingEnd_'+cid,ce)}
+    deadline=Math.min(srvEnd,ce);
+  }else{deadline=srvEnd}
+}
 const when=ms=>new Date(ms).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).toLowerCase();
 const inArena=()=>!!(ST&&ST.attempt&&ST.attempt.status==='live'&&/\/arena$/.test(location.hash));
 
@@ -26,7 +36,7 @@ const CTX=window.CTX={
 async function load(cid=CID){
   CID=cid;
   const r=await api('GET','/contests/'+CID);
-  if(r.ok){ST=r.data;ERR=null;deadline=ST.attempt&&ST.attempt.status==='live'?Date.now()+ST.attempt.timeLeftMs:0}
+  if(r.ok){ST=r.data;ERR=null;syncDeadline(CID,ST)}
   else ERR=r.data.error||'Could not load the contest';
   render();
 }
@@ -35,7 +45,7 @@ async function loadLB(cid=CID){CID=cid;const r=await api('GET',`/contests/${CID}
 async function loadSubs(){const r=await api('GET','/submissions');if(r.ok){SUBS=r.data;ERR=null}else ERR=r.data.error;render()}
 
 const CT=window.CT={toast,
-  clear(){ST=LST=LB=SUBS=null;ERR=null;loaded='';clearInterval(TI);window.Arena&&Arena.forget&&Arena.forget()},
+  clear(){ST=LST=LB=SUBS=null;ERR=null;loaded='';clearInterval(TI);window.Quiz&&Quiz.forget&&Quiz.forget();window.Arena&&Arena.forget&&Arena.forget()},
   retry(){ERR=null;loaded='';render()},
   setFilter(k,v){if(k==='tab')C_TAB=v;else if(k==='q')C_Q=v;else if(k==='status')C_STATUS=v;else if(k==='sort')C_SORT=v;render();if(k==='q'){const i=document.getElementById('cq');if(i){i.focus();i.setSelectionRange(v.length,v.length)}}},
   setSubFilter(k,v){if(k==='src')S_SRC=v;else if(k==='ver')S_VER=v;else if(k==='lang')S_LANG=v;render()},
@@ -45,7 +55,8 @@ const CT=window.CT={toast,
     try{req&&Promise.resolve(req.call(d)).catch(()=>{})}catch(e){}
     const r=await api('POST',`/contests/${CID}/enter`,{});
     if(!r.ok){toast(r.data.error||'Could not start the contest');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}return}
-    ST=r.data;ERR=null;deadline=Date.now()+ST.attempt.timeLeftMs;
+    ST=r.data;ERR=null;syncDeadline(CID,ST);
+    window.Quiz&&Quiz.forget&&Quiz.forget();
     window.Arena&&Arena.forget&&Arena.forget();
     loaded=`contest/${CID}/arena`;
     location.hash=`contest/${CID}/arena`;
@@ -55,6 +66,7 @@ const CT=window.CT={toast,
     const r=await api('POST',`/contests/${CID}/finish`,{});
     try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}
     if(r.ok)ST=r.data;
+    window.Quiz&&Quiz.forget&&Quiz.forget();
     window.Arena&&Arena.forget&&Arena.forget();
     loaded=`contest/${CID}`;
     location.hash=`contest/${CID}`;
@@ -63,7 +75,7 @@ const CT=window.CT={toast,
   async reset(){
     if(!confirm('Reset your attempt? (demo only — deletes your submissions for this contest)'))return;
     const r=await api('POST',`/contests/${CID}/reset`,{});
-    if(r.ok){ST=r.data;tab='ov';window.Arena&&Arena.forget&&Arena.forget();toast('Attempt reset');render()}
+    if(r.ok){ST=r.data;tab='ov';window.Quiz&&Quiz.clearContest&&Quiz.clearContest(CID);window.Quiz&&Quiz.forget&&Quiz.forget();window.Arena&&Arena.forget&&Arena.forget();toast('Attempt reset');render()}
     else toast(r.data.error);
   },
   tab(x){tab=x;render()},
@@ -133,10 +145,10 @@ P.contests=()=>{
 
 function detail(){
   if(!ST)return loading();
-  const A=ST.attempt,done=A&&A.status==='done',live=A&&A.status==='live',T=esc(ST.contest.title);
+  const A=ST.attempt,done=A&&A.status==='done',live=A&&A.status==='live',qDone=live&&window.Quiz&&Quiz.isDone(ST.contest.id,A.startedAt),T=esc(ST.contest.title);
   const info=ST.contest.info||{},sch=info.schedule||{};
   const procMode=info.proctoring||'BASIC',accessMode=info.access||'COURSE ONLY',org=info.organizer||'Admin';
-  const status=`<div class="stbox"><b style="color:var(--grn);font-size:16px">Registered</b><div class="mut">Rank #${A?ST.rank:'—'} · Score: ${ST.score}</div>${done?`<small class="mut fin">${ico('checkcircle',13)} You finished this contest — the arena is locked.</small>`:''}</div>${done?'':`<button class="btn enter" onclick="CT.enter('${ST.contest.id}')">${ico('play',14)} ${live?'Resume Arena':'Enter Arena'}</button>`}`;
+  const status=`<div class="stbox"><b style="color:var(--grn);font-size:16px">Registered</b><div class="mut">Rank #${A?ST.rank:'—'} · Score: ${ST.score}</div>${done?`<small class="mut fin">${ico('checkcircle',13)} You finished this contest — the arena is locked.</small>`:qDone?`<small class="mut fin" style="color:var(--grn)">${ico('checkcircle',13)} Technical Aptitude Quiz submitted — ready for coding.</small>`:''}</div>${done?'':`<button class="btn enter" onclick="CT.enter('${ST.contest.id}')">${ico('play',14)} ${qDone?'Enter Coding Arena':live?'Resume Quiz':'Enter Arena'}</button>`}`;
   const rules=sec(['Rules & Settings',`<div class="g2e"><span>${ico('clock',16)}Duration: ${durLong(ST.contest.durationMs)}</span><span>${ico('trophy',16)}Scoring: ICPC</span><span>${ico('code',16)}Max Submissions: ${ST.contest.maxSubs}/problem</span><span>${ico('users',16)}Capacity: ${ST.contest.participants} (unlimited)</span></div><div class="proc"><b class="procH">${ico('shield',16)}Proctored Contest (${esc(procMode)})</b><p style="margin-top:10px"><span class="chip">No Copy/Paste</span><span class="chip">No Tab Switch</span><span class="chip">Fullscreen Required</span></p></div><p class="mut" style="margin-top:14px">Allowed languages: <b style="color:#fff">PYTHON, JAVA, C, CPP</b></p>`]);
   const n=ST.problems.length||1,pc=Math.round(ST.score/(n*100)*100),solved=Math.round(ST.score/100);
   const results=done?sec(['Your Results',`<div class="g4" style="margin-bottom:16px"><div class="card" style="margin:0"><div class="mut">Rank</div><b style="font-size:26px;color:var(--acc)">#${ST.rank}</b></div><div class="card" style="margin:0"><div class="mut">Score</div><b style="font-size:26px;color:var(--yel)">${ST.score} / ${n*100}</b></div><div class="card" style="margin:0"><div class="mut">Solved</div><b style="font-size:26px;color:var(--grn)">${solved} / ${n}</b></div><div class="card" style="margin:0"><div class="mut">Integrity</div><b style="font-size:26px;color:var(--grn)">${ST.integrity.pct}%</b></div></div><div class="mut" style="margin-bottom:6px">Performance — ${pc}%</div><div class="bar" style="margin-bottom:18px"><i style="width:${pc}%;background:${pc>=50?'var(--grn)':'var(--org)'}"></i></div><table><tr><th>Problem</th><th>Verdict</th><th>Tests passed</th><th>Attempts</th><th>Points</th></tr>${ST.problems.map(p=>{const s=p.my;return`<tr><td><b>${p.id}. ${esc(p.title)}</b></td><td>${s?`<span class="${s.ok?'ok':'bad'}">${esc(s.verdict)}</span>`:'<span class="mut">Not attempted</span>'}</td><td>${s?s.best+' / '+s.total:'—'}</td><td>${s?s.attempts:0}/${ST.contest.maxSubs}</td><td>${s&&s.ok?p.points:0}</td></tr>`}).join('')}</table>`]):'';
@@ -198,8 +210,15 @@ window.afterRender=full=>{
       else if(a[0]==='submissions')loadSubs();
     }
   }
+  if(!/\/arena$/.test(full)){window.Quiz&&Quiz.forget&&Quiz.forget()}
   if(/\/arena$/.test(full)&&ST&&ST.attempt&&ST.attempt.status==='live'){
-    window.Arena&&Arena.mount&&Arena.mount();
+    if(window.Quiz&&!Quiz.isDone(CID,ST.attempt.startedAt)){
+      window.Arena&&Arena.forget&&Arena.forget();
+      Quiz.mount(CID,ST.attempt.startedAt);
+    }else{
+      window.Quiz&&Quiz.forget&&Quiz.forget();
+      window.Arena&&Arena.mount&&Arena.mount();
+    }
     const tick=()=>{
       const left=deadline-Date.now();
       CTX.tickNow();

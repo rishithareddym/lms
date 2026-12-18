@@ -153,8 +153,11 @@ function render(){
   if(au&&/^login/.test(full)){full='dashboard';history.replaceState(null,'','#dashboard')}
   const r=full.split('/')[0],act=r=='contest'?'contests':r;window.ROUTE=full;
   const isArena=/\/arena$/.test(full);
+  const st=window.CTX&&CTX.ST;
+  const isQuiz=!!(isArena&&window.Quiz&&st&&st.attempt&&st.attempt.status==='live'&&!Quiz.isDone(full.split('/')[1]||st.contest.id,st.attempt.startedAt));
   if(!isArena&&window.Arena&&Arena.forget)Arena.forget();
-  document.body.classList.toggle('arenaMode',isArena);
+  document.body.classList.toggle('arenaMode',isArena&&!isQuiz);
+  document.body.classList.toggle('quizMode',isQuiz);
   document.body.classList.toggle('pub',r=='landing'||r=='login');
   side.innerHTML=sideHTML(act,r);
   view.innerHTML=(P[r]||P.dashboard)();
@@ -163,6 +166,11 @@ function render(){
 }
 document.getElementById('tg').onclick=()=>document.body.classList.toggle('col');
 addEventListener('hashchange',render);
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&TOK.get()&&!document.body.classList.contains('arenaMode')){e.preventDefault();APP.openSearch()}});
-document.addEventListener('click',e=>{if(e.target.closest&&(e.target.closest('aside a')||e.target.closest('.scrim')))document.body.classList.remove('nav-open')});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&TOK.get()&&!document.body.classList.contains('arenaMode')&&!document.body.classList.contains('quizMode')){e.preventDefault();APP.openSearch()}});
+document.addEventListener('click',e=>{
+  if(document.body.classList.contains('quizMode')&&e.target.closest&&(e.target.closest('aside a')||e.target.closest('aside .logo')||e.target.closest('header .search'))){
+    e.preventDefault();e.stopPropagation();window.CT&&CT.toast('Quiz lockdown active — submit the quiz before leaving.');return;
+  }
+  if(e.target.closest&&(e.target.closest('aside a')||e.target.closest('.scrim')))document.body.classList.remove('nav-open');
+},true);
 addEventListener('hashchange',()=>document.body.classList.remove('nav-open'));

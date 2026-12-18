@@ -2,7 +2,7 @@
 (()=>{
 const S=window.CTX,CT=window.CT,esc=S.esc,$=id=>document.getElementById(id);
 const LANG=[['PYTHON','Python'],['JAVASCRIPT','JavaScript'],['TYPESCRIPT','TypeScript'],['JAVA','Java'],['C','C'],['CPP','C++'],['GO','Go'],['RUST','Rust'],['SQL','SQL'],['MYSQL','MySQL'],['POSTGRESQL','PostgreSQL']];
-let cur=null,bt='samples',LR={},busy='',ed=null,mounted=null,custom='',font=+(localStorage.getItem('lmsFont')||13),LAY={lw:46,bh:34};
+let cur=null,bt='samples',LR={},busy='',ed=null,mounted=null,custom='',font=+(localStorage.getItem('lmsFont')||14),LAY={lw:46,bh:34};
 try{Object.assign(LAY,JSON.parse(localStorage.getItem('lmsLayout')||'{}'))}catch(e){}
 const A=window.Arena={};
 const P=()=>S.ST&&S.ST.problems.find(p=>p.id===cur);
@@ -30,8 +30,11 @@ function hdr(){const st=S.ST;if(!st||!$('a2h'))return;const tabs=st.problems.map
   $('a2h').innerHTML=`<button class="a2back" onclick="CT.back()" title="Back to contest">${ico('arrowleft',18)}</button><b class="a2t">${esc(st.contest.title)}</b><div class="a2tabs">${tabs}</div>
 <div class="a2rt"><span class="a2pp">${ico('users',14)} ${st.contest.participants}</span><span class="a2tm">${ico('wifioff',14)}${ico('timer',15)}<span id="tm">--:--:--</span>${ico('volume',14)}</span><button class="a2hb" onclick="CT.history()">${ico('history',15)} History</button><button class="a2ib" onclick="CT.board()" title="Leaderboard">${ico('trophy',16)}</button><button class="a2fin" onclick="CT.finishAsk()">${ico('send',14)} Finish</button></div>`;
   S.tickNow&&S.tickNow();A.touch()}
-A.touch=()=>{const e=$('a2pill');if(e&&S.ST){const p=S.ST.integrity.pct;e.className='a2pill '+(p>=85?'ok':p>=60?'warn':'bad');e.innerHTML=`${ico('shieldcheck',14)} ${p}% ${ico('camera',13)} ${ico('warn',13)}`}};
-function rh(){const p=P(),l=langOf(p.id);$('a2rh').innerHTML=`<span class="a2cc">${ico('code',16)}</span><select class="a2sel" onchange="CT.lang(this.value)" aria-label="Language">${LANG.map(x=>`<option value="${x[0]}" ${x[0]===l?'selected':''}>${x[1]}</option>`).join('')}</select><div class="a2sp2"></div><button class="a2run" id="a2run" onclick="CT.run()">${ico('play',14)} Run sample tests</button><button class="a2sub" id="a2sub" onclick="CT.submit()">${ico('send',14)} Submit</button>`;buttons()}
+A.touch=()=>{const e=$('a2pill');if(e&&S.ST){const p=S.ST.integrity.pct;e.className='a2pill '+(p>=85?'ok':p>=60?'warn':'bad');e.innerHTML=`${ico('shieldcheck',14)} ${p}% ${ico('camera',13)} ${ico('warn',13)} ${ico('fingerprint',13)}`}};
+function rh(){const p=P(),l=langOf(p.id);
+  if($('a2rtop'))$('a2rtop').innerHTML=`<div class="a2sp2"></div><button class="a2run" id="a2run" onclick="CT.run()">${ico('play',14)} Run sample tests</button><button class="a2sub" id="a2sub" onclick="CT.submit()">${ico('send',14)} Submit</button>`;
+  if($('a2rh'))$('a2rh').innerHTML=`<span class="a2cc">${ico('code',16)}</span><select class="a2sel" onchange="CT.lang(this.value)" aria-label="Language">${LANG.map(x=>`<option value="${x[0]}" ${x[0]===l?'selected':''}>${x[1]}</option>`).join('')}</select><div class="a2sp2"></div><button class="a2tbtn" onclick="CT.resetCode()" title="Reset code">${ico('reset',15)}</button><button class="a2tbtn" onclick="CT.font(1)" title="Editor font size">${ico('sliders',15)}</button><button class="a2tbtn" onclick="CT.maxi()" title="Expand editor">${ico('maximize',15)}</button>`;
+  buttons()}
 function buttons(){const r=$('a2run'),s=$('a2sub');if(!r)return;r.disabled=s.disabled=!!busy;r.innerHTML=busy==='run'?'Running…':ico('play',14)+' Run sample tests';s.innerHTML=busy==='submit'?'Judging…':ico('send',14)+' Submit'}
 /* ---------- editor ---------- */
 function loadEditor(){const p=P(),l=langOf(p.id);if(!ed)ed=Editor.create($('a2ed'),{lang:l,value:codeOf(p,l),fontSize:font,onChange:v=>{const q=P();if(q)S.setD(key(q,langOf(q.id)),v)}});else{ed.setLang(l);ed.setValue(codeOf(p,l))}}
@@ -65,7 +68,7 @@ A.mount=()=>{const root=$('arena');if(!root||root===mounted)return;const st=S.ST
   if(!cur||!st.problems.some(p=>p.id===cur))cur=st.problems[0].id;
   root.innerHTML=`<div class="a2h" id="a2h"></div><div class="a2w">${ico('warn',15)} Live updates are paused (reconnecting) — but your timer and submissions keep working normally. Verdicts appear automatically.</div>
 <div class="a2s" id="a2s"><div class="a2l"><div class="a2tab"><span>Description</span></div><div class="a2lc" id="a2lc"></div><div class="a2lf"><span class="a2pill" id="a2pill"></span></div></div><div class="a2sp" id="a2sp"></div>
-<div class="a2r"><div class="a2rh" id="a2rh"></div><div class="a2tools"><button onclick="CT.resetCode()" title="Reset code">${ico('reset',15)}</button><button onclick="CT.font(1)" title="Larger font">${ico('sliders',15)}</button><button onclick="CT.maxi()" title="Expand editor">${ico('maximize',15)}</button></div><div class="a2ed" id="a2ed"></div><div class="a2hs" id="a2hs"><i></i></div><div class="a2b" id="a2b"></div></div></div>
+<div class="a2r"><div class="a2rtop" id="a2rtop"></div><div class="a2rh" id="a2rh"></div><div class="a2ed" id="a2ed"></div><div class="a2hs" id="a2hs"><i></i></div><div class="a2b" id="a2b"></div></div></div>
 <div id="fso" class="fso" style="display:none"><div class="card" style="max-width:420px;text-align:center"><h2>Fullscreen required</h2><p class="mut" style="margin:12px 0 18px">This contest is proctored. Return to fullscreen to continue — exits are recorded.</p><button class="btn" onclick="CT.fsBack()">Return to fullscreen</button></div></div>
 <div id="shr" class="a2shr"><span>|| &nbsp;lms.bmsce.in is sharing your screen.</span><button class="a2shb" onclick="document.getElementById('shr').style.display='none'">Stop sharing</button><a onclick="document.getElementById('shr').style.display='none'">Hide</a></div>`;
   hdr();statement();rh();loadEditor();bottom();layout();drag($('a2sp'),'x');drag($('a2hs'),'y')};
