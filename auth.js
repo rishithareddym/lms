@@ -17,7 +17,6 @@ window.AUTH={mode:'in',busy:false,
  demo(){toast('Thanks! The BMSCE LMS team will reach out to schedule your walkthrough.')},
  eye(){const i=document.getElementById('pw'),b=document.getElementById('eye');i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁':'🙈'},
  swap(){AUTH.mode=AUTH.mode==='in'?'up':'in';render()},
- demoFill(){const em=document.getElementById('em'),pw=document.getElementById('pw');if(em&&pw){em.value='rishitha@bmsce.ac.in';pw.value='Student@123'}},
  async login(e){e.preventDefault();if(AUTH.busy)return;const up=AUTH.mode==='up',em=document.getElementById('em').value.trim(),pw=document.getElementById('pw').value,nm=up?document.getElementById('nm').value.trim():'',er=document.getElementById('lerr'),bt=document.getElementById('sb');
   if(up&&!nm){er.textContent='Enter your name.';return}
   if(!/^\S+@\S+\.\S+$/.test(em)){er.textContent='Enter a valid email address.';return}
@@ -36,7 +35,6 @@ P.login=()=>{const up=AUTH.mode==='up';return`<div class="lg"><div class="lgl"><
 ${up?'<label>Full name</label><input id="nm" class="li" type="text" placeholder="Your name" autocomplete="name">':''}<label>Email</label><input id="em" class="li" type="text" placeholder="name@example.com" autocomplete="username">
 <div class="row"><label>Password</label>${up?'':`<a class="fp" onclick="CT.toast('Contact your department admin to reset your password')">Forgot password?</a>`}</div><div class="pwb"><input id="pw" class="li" type="password" placeholder="••••••••" autocomplete="${up?'new-password':'current-password'}"><span id="eye" onclick="AUTH.eye()">👁</span></div>
 <div id="lerr" class="lerr"></div><button id="sb" class="sbtn" type="submit">${up?'Create account':'Sign in'}</button>
-${up?'':`<button type="button" class="btn2" style="margin-top:10px;font-size:12px" onclick="AUTH.demoFill()">Use Demo Student (rishitha@bmsce.ac.in)</button>`}
 <div class="orc"><span>OR CONTINUE WITH</span></div>
 <div class="g2s"><button type="button" class="ob" onclick="CT.toast('Google sign-in is not connected in this demo')"><b class="gg">G</b> Google</button><button type="button" class="ob" onclick="CT.toast('GitHub sign-in is not connected in this demo')">${GH} GitHub</button></div>
 <p class="mut" style="text-align:center;margin-top:22px">${up?'Already have an account?':"Don't have an account?"} <a class="fp" style="color:var(--acc)" onclick="AUTH.swap()">${up?'Sign in':'Sign up'}</a></p></form></div>
