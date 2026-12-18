@@ -210,7 +210,14 @@ window.afterRender=full=>{
       else if(a[0]==='submissions')loadSubs();
     }
   }
-  if(!/\/arena$/.test(full)){window.Quiz&&Quiz.forget&&Quiz.forget()}
+  if(!/\/arena$/.test(full)&&!/^quiz\//.test(full)){window.Quiz&&Quiz.forget&&Quiz.forget()}
+  if(/^quiz\/(.+)$/.test(full)){
+    const qid=full.split('/')[1];
+    window.Arena&&Arena.forget&&Arena.forget();
+    window.Quiz&&Quiz.mount(qid,'standalone',20,'standalone');
+    TI=setInterval(()=>{const o=document.getElementById('fso');if(o&&!document.fullscreenElement&&document.documentElement.requestFullscreen&&o.style.display!=='flex')o.style.display='flex'},1000);
+    return;
+  }
   if(/\/arena$/.test(full)&&ST&&ST.attempt&&ST.attempt.status==='live'){
     if(window.Quiz&&!Quiz.isDone(CID,ST.attempt.startedAt)){
       window.Arena&&Arena.forget&&Arena.forget();

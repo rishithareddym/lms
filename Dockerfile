@@ -1,7 +1,7 @@
 # BMSCE LMS — one image with the website, the database and every compiler the judge needs.
 FROM node:22-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      python3 openjdk-17-jdk-headless gcc g++ libc6-dev golang-go rustc ca-certificates \
+      python3 openjdk-17-jdk-headless gcc g++ libc6-dev ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY . .

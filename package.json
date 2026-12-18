@@ -1,0 +1,13 @@
+{
+ "name": "bmsce-lms",
+ "version": "1.0.0",
+ "private": true,
+ "description": "BMSCE LMS — full-stack coding contest & quiz platform",
+ "scripts": {
+  "start": "node --no-warnings server/server.js",
+  "test": "node --no-warnings server/test.js"
+ },
+ "engines": {
+  "node": ">=22.13"
+ }
+}

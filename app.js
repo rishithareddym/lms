@@ -50,6 +50,8 @@ quizzes:()=>{
   const qList=[
     {cid:'cie3-ak',t:'CCO CSE CIE 3 DEC 2026-BATCH-A-K Quiz 1',s:'Competitive Coding',g:'Graded',d:'CCO CSE CIE 3 DEC 2026-BATCH-A-K Quiz 1',qn:10,tm:'20 min',xp:20,st:'cie'},
     {cid:'cie3-lv',t:'CCO CSE CIE 3 DEC 2026-BATCH-L-V Quiz 1',s:'Competitive Coding',g:'Graded',d:'CCO CSE CIE 3 DEC 2026-BATCH-L-V Quiz 1',qn:10,tm:'20 min',xp:20,st:'cie'},
+    {cid:'cie3-ak-q2',t:'CCO CSE CIE 3 DEC 2026-BATCH-A-K Quiz 2',s:'Competitive Coding',g:'Graded',d:'CCO CSE CIE 3 DEC 2026-BATCH-A-K Quiz 2',qn:20,tm:'20 min',xp:20,st:'sq'},
+    {cid:'cie3-lv-q2',t:'CCO CSE CIE 3 DEC 2026-BATCH-L-V Quiz 2',s:'Competitive Coding',g:'Graded',d:'CCO CSE CIE 3 DEC 2026-BATCH-L-V Quiz 2',qn:20,tm:'20 min',xp:20,st:'sq'},
     {t:'Practice Quiz - 05',s:'Environmental Studies',g:'Graded',d:'',qn:20,tm:'',xp:20,sc:95,pass:70,st:'done'},
     {t:'Practice Quiz - 04',s:'Environmental Studies',g:'Graded',d:'',qn:20,tm:'',xp:20,sc:100,pass:70,st:'done'},
     {t:'Practice Quiz - 03',s:'Environmental Studies',g:'Practice',d:'',qn:20,tm:'',xp:20,sc:100,pass:70,st:'done'},
@@ -65,14 +67,16 @@ quizzes:()=>{
 <div class="row" style="margin-bottom:12px"><div class="sbx" style="width:448px">${ico('search',16)}<input id="qzq" class="sinp" value="${(window.QZ_Q||'').replace(/"/g,'&quot;')}" placeholder="Search quizzes..." oninput="window.QZ_Q=this.value;render();setTimeout(()=>{const i=document.getElementById('qzq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},0)"></div><div class="rsel"><span class="mut14">${vis.length} results</span>${SEL('Sort by',160)}</div></div>
 <div class="frow">${ico('sliders',16)}${SEL('Type')}${SEL('Progress')}${SEL('PRS Activity')}${SEL('Course')}</div>
 <div class="cgrid">${vis.map(q=>{
-  const isCie=q.st==='cie',doneCie=isCie&&!!d['quizDone_'+q.cid];
-  const sc=doneCie?Math.round(((d['quizScore_'+q.cid]||0)/10)*100):q.sc;
+  const isCie=q.st==='cie'||q.st==='sq',doneCie=isCie&&!!d['quizDone_'+q.cid];
+  const tot=d['quizTotal_'+q.cid]||q.qn||10;
+  const sc=doneCie?Math.round(((d['quizScore_'+q.cid]||0)/tot)*100):q.sc;
   const badge=q.st==='await'?`<span class="qp aw">${ico('clock',11)} Awaiting Results</span>`:(isCie&&!doneCie)?`<span class="qp ns">${ico('clip',11)} Not Started</span>`:`<span class="qp">${ico('checkcircle',12)}${doneCie?'Completed':'Passed'}</span>`;
   const mid=q.st==='await'?`<div class="qs"><div class="row"><span style="color:#94a3b8;font-size:12px">Scores pending instructor review</span></div></div>`:(q.st==='done'||doneCie)?`<div class="qs"><div class="row"><span>Your Score</span><b>${sc}%</b></div>${q.pass?`<small>Passing: ${q.pass}%</small>`:''}</div>`:'';
-  const btn=(isCie&&!doneCie)?`<button class="qz-start" onclick="CT.enter('${q.cid}')">Start Quiz</button>`:doneCie?`<a class="cc-b" href="#contest/${q.cid}">View Contest</a>`:`<button class="cc-b" onclick="CT.toast('Quiz review is saved for ${q.t.replace(/'/g,'')}')">Review Answers</button>`;
+  const btn=(isCie&&!doneCie)?`<button class="qz-start" onclick="${q.st==='sq'?`Quiz.startStandalone('${q.cid}')`:`CT.enter('${q.cid}')`}">Start Quiz</button>`:(q.st==='cie'&&doneCie)?`<a class="cc-b" href="#contest/${q.cid}">View Contest</a>`:`<button class="cc-b" onclick="CT.toast('Quiz review is saved for ${q.t.replace(/'/g,'')}')">Review Answers</button>`;
   return`<div class="ccard qc"><div class="qh"><div class="ql"><b title="${q.t}">${q.t}</b><p class="cc-s">${q.s}</p></div><span class="qb">${badge}<span class="cc-c">${q.g}</span></span></div>${q.d?`<p class="cc-d qd">${q.d}</p>`:''}<div class="cc-st"><span>${ico('clip',16)}${q.qn} questions</span>${q.tm?`<span>${ico('clock',16)}${q.tm}</span>`:''}<span>${ico('trophy',16)}${q.xp} XP</span></div>${mid}${btn}</div>`;
 }).join('')}</div>`;
 },
+quiz:()=>'<div id="arena" class="a2 qz-arena"></div>',
 
 session:()=>`<div class="js"><div class="js-i">${ico('video',40)}</div><h1>Join Live Session</h1><p>Enter the room code provided by your instructor</p><div class="js-c"><label for="rcode">Room Code</label><div class="js-r"><input id="rcode" class="li" style="font-family:'JetBrains Mono',monospace;letter-spacing:.1em" placeholder="e.g., ABC12345"><button class="btn" style="width:auto;padding:0 20px;white-space:nowrap" onclick="APP.joinSession()">Check</button></div></div></div>`,
 
@@ -175,10 +179,11 @@ function render(){
     else{full='landing';history.replaceState(null,'','#landing')}
   }
   if(au&&/^login/.test(full)){full='dashboard';history.replaceState(null,'','#dashboard')}
-  const r=full.split('/')[0],act=r=='contest'?'contests':r;window.ROUTE=full;
+  const r=full.split('/')[0],act=r=='contest'?'contests':r=='quiz'?'quizzes':r;window.ROUTE=full;
   const isArena=/\/arena$/.test(full);
+  const isSq=/^quiz\//.test(full);
   const st=window.CTX&&CTX.ST;
-  const isQuiz=!!(isArena&&window.Quiz&&st&&st.attempt&&st.attempt.status==='live'&&!Quiz.isDone(full.split('/')[1]||st.contest.id,st.attempt.startedAt));
+  const isQuiz=isSq||!!(isArena&&window.Quiz&&st&&st.attempt&&st.attempt.status==='live'&&!Quiz.isDone(full.split('/')[1]||st.contest.id,st.attempt.startedAt));
   if(!isArena&&window.Arena&&Arena.forget)Arena.forget();
   document.body.classList.toggle('arenaMode',isArena&&!isQuiz);
   document.body.classList.toggle('quizMode',isQuiz);
