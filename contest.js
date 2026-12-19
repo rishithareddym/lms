@@ -10,14 +10,14 @@ const DK=()=>{try{return'lmsDrafts:'+JSON.parse(localStorage.getItem('lmsUser'))
 const getD=()=>{try{return JSON.parse(localStorage.getItem(DK()))||{}}catch(e){return{}}};
 const setD=(k,v)=>{const d=getD();d[k]=v;try{localStorage.setItem(DK(),JSON.stringify(d))}catch(e){}};
 const fmt=ms=>{const s=Math.floor(Math.max(0,ms)/1000);return[s/3600|0,(s%3600)/60|0,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
-const CODING_MS=100*60*1000;
+const CODING_MS=120*60*1000;
 function syncDeadline(cid,st){
   if(!st||!st.attempt||st.attempt.status!=='live'){deadline=0;return}
   const srvEnd=Date.now()+st.attempt.timeLeftMs;
   if(window.Quiz&&Quiz.isDone(cid,st.attempt.startedAt)){
     let ce=getD()['codingEnd_'+cid];
     if(!ce||typeof ce!=='number'){ce=Date.now()+CODING_MS;setD('codingEnd_'+cid,ce)}
-    deadline=Math.min(srvEnd,ce);
+    deadline=ce;
   }else{deadline=srvEnd}
 }
 const when=ms=>new Date(ms).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).toLowerCase();
