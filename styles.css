@@ -6,7 +6,9 @@
 @font-face{font-family:'JetBrains Mono';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
 :root{--bg:#070b14;--side:#0a0f1c;--card:#0d1322;--card2:#111827;--bd:#1a2236;--tx:#f1f5f9;--mut:#8493ad;--acc:#22b0f5;--grn:#22c55e;--org:#f97316;--yel:#eab308}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Inter',system-ui,-apple-system,sans-serif;font-feature-settings:'cv02','cv03','cv04','cv11';background:var(--bg);color:var(--tx);display:flex;min-height:100vh;font-size:14px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+html,body{font-family:Inter,sans-serif}
+button,input,select,textarea,option,optgroup{font-family:inherit}
+body{font-family:Inter,sans-serif;background:var(--bg);color:var(--tx);display:flex;min-height:100vh;font-size:14px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 aside{width:255px;background:var(--side);border-right:1px solid var(--bd);position:sticky;top:0;height:100vh;overflow-y:auto;padding:14px 8px;flex-shrink:0}
 .logo{display:flex;align-items:center;gap:10px;padding:4px 12px 18px;font-weight:800;font-size:19px}
 .logo i{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#f97316,#22c55e);display:grid;place-items:center;font-style:normal;font-size:15px}
@@ -20,12 +22,12 @@ header{height:64px;border-bottom:1px solid var(--bd);display:flex;align-items:ce
 kbd{background:#1a2236;border-radius:4px;padding:0 6px;font-size:11px}.sp{flex:1}
 .pill{padding:7px 14px;border-radius:20px;font-weight:600}.pill.o{background:#2a1710;color:var(--org)}.pill.y{background:#231e0d;color:var(--yel)}
 .bell{position:relative}.bell b{position:absolute;top:-8px;right:-8px;background:#ef4444;border-radius:50%;width:17px;height:17px;font-size:10px;display:grid;place-items:center}
-#view{padding:32px}h1{font-size:30px;font-weight:700;letter-spacing:-.025em;margin-bottom:6px}.sub{color:var(--mut);margin-bottom:24px}
+#view{padding:32px}h1{font-size:30px;font-weight:700;margin-bottom:6px}.sub{color:var(--mut);margin-bottom:24px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px;margin-bottom:20px}
 .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.g2{display:grid;grid-template-columns:1.9fr 1fr;gap:20px}
 .stat{border-radius:14px;padding:18px 20px;height:152px;display:flex;flex-direction:column;justify-content:space-between}
-.stat b{font-size:36px;display:block;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.stat small{border-top:1px solid #fff3;padding-top:12px;display:block;font-size:12px}
+.stat b{font-size:36px;display:block}.stat small{border-top:1px solid #fff3;padding-top:12px;display:block;font-size:12px}
 .bar{height:10px;background:#1a2236;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
 .tag{font-size:11px;padding:3px 10px;border-radius:12px;background:#0f2a1c;color:var(--grn);font-weight:600}
 .row{display:flex;justify-content:space-between;align-items:center}.mut{color:var(--mut);font-size:12px}
@@ -37,7 +39,7 @@ kbd{background:#1a2236;border-radius:4px;padding:0 6px;font-size:11px}.sp{flex:1
 .chip{display:inline-block;background:#000;border:1px solid var(--bd);border-radius:12px;padding:3px 10px;font-size:11px;font-weight:600;margin:0 4px 6px 0}
 .tabs{display:inline-flex;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:4px;margin-bottom:20px}
 .tabs span{padding:7px 14px;border-radius:7px;font-weight:600;font-size:13px}.tabs .on{background:var(--acc);color:#04111c}
-input{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:12px;color:var(--tx);font-family:'JetBrains Mono',monospace;margin:8px 0 14px}
+input{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:12px;color:var(--tx);font-family:inherit;margin:8px 0 14px}
 .btn{background:#14577d;color:#fff;border:0;border-radius:8px;padding:12px;width:100%;font-weight:600;font-family:inherit;cursor:pointer}
 .btn2{background:#000;border:1px solid var(--bd);color:#fff;border-radius:8px;padding:11px;width:100%;font-weight:600;font-family:inherit;margin-top:12px}
 .center{max-width:450px;margin:60px auto;text-align:center}
@@ -532,7 +534,7 @@ select.sel{cursor:pointer;outline:0;font-family:inherit}
 /* Lockdown Technical Aptitude Quiz */
 body.quizMode aside a,body.quizMode aside .logo,body.quizMode header .search{opacity:.72;cursor:not-allowed}
 #arena.qz-arena{position:static;inset:auto;height:auto;min-height:100%;display:block;background:transparent}
-.qz-page{width:100%;color:#e2e8f0;padding:8px 8px 36px;font-family:'Inter',system-ui,sans-serif}
+.qz-page{width:100%;color:#e2e8f0;padding:8px 8px 36px;font-family:Inter,sans-serif}
 .qz-wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 .qz-lock{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:8px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.24);color:#e5a97c;font-size:12px;line-height:1.45}
 .qz-lock svg{flex-shrink:0;color:#f59e0b}

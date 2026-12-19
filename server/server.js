@@ -250,7 +250,7 @@ R('GET', '/api/contests', c => ({
       participants: x.participants,
       durationMs: x.duration_ms,
       problems: db.prepare('SELECT COUNT(*) n FROM problems WHERE contest_id=?').get(x.id).n || (x.id === 'dummy' ? 5 : 0),
-      status: x.status === 'archived' ? 'archived' : a && a.status === 'done' ? 'ended' : 'live',
+      status: x.status === 'archived' ? 'archived' : (x.status === 'ended' || (a && a.status === 'done')) ? 'ended' : 'live',
       attempt: a ? a.status : null,
       info
     };
