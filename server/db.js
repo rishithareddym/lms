@@ -104,7 +104,7 @@ function loadFolderContests() {
   return out;
 }
 
-const SEED_VERSION = '6';
+const SEED_VERSION = '7';
 async function seed() {
   const { PROBLEMS, refs, CONTEST } = require('./problems');
   const starters = require('./starters');
@@ -180,7 +180,7 @@ async function seed() {
         proctoring: 'STANDARD',
         access: 'COURSE ONLY'
       });
-      ic.run(CONTEST.id, CONTEST.title, CONTEST.duration_ms, CONTEST.max_subs, CONTEST.participants, 'live', JSON.stringify(cie1Info));
+      ic.run(CONTEST.id, CONTEST.title, CONTEST.duration_ms, CONTEST.max_subs, CONTEST.participants, 'ended', JSON.stringify(cie1Info));
       const cie1Shapes = { A: 'list', B: 'list', C: 'queries', D: 'list', E: 'list', F: 'list' };
       PROBLEMS.forEach((p, o) => {
         const stMap = starters.forShape(cie1Shapes[p.id] || 'list');
